@@ -1,0 +1,79 @@
+{
+  "name": "Automated Content Channel — Daily Pipeline",
+  "nodes": [
+    {
+      "name": "Daily Cron",
+      "type": "n8n-nodes-base.cron",
+      "parameters": {
+        "triggerTimes": {
+          "item": [{ "mode": "everyDay", "hour": 9, "minute": 0 }]
+        }
+      },
+      "position": [200, 300]
+    },
+    {
+      "name": "Agent 1 — Trend Scout",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": {
+        "command": "cd /path/to/automated-content-channel && python run_pipeline.py agent1"
+      },
+      "position": [450, 300]
+    },
+    {
+      "name": "Agent 2 — Script & Strategy",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": {
+        "command": "cd /path/to/automated-content-channel && python run_pipeline.py agent2"
+      },
+      "position": [700, 300]
+    },
+    {
+      "name": "Agent 3 — Generate Visuals",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": {
+        "command": "cd /path/to/automated-content-channel && python run_pipeline.py agent3_visuals"
+      },
+      "position": [950, 300]
+    },
+    {
+      "name": "Agent 3 — Assemble Video",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": {
+        "command": "cd /path/to/automated-content-channel && python run_pipeline.py agent3_assemble"
+      },
+      "position": [1200, 300]
+    },
+    {
+      "name": "Agent 3 — Generate Thumbnail",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": {
+        "command": "cd /path/to/automated-content-channel && python run_pipeline.py agent3_thumbnail"
+      },
+      "position": [1450, 300]
+    },
+    {
+      "name": "Agent 4 — Post & Schedule",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": {
+        "command": "cd /path/to/automated-content-channel && python run_pipeline.py agent4"
+      },
+      "position": [1700, 300]
+    },
+    {
+      "name": "Error Handler",
+      "type": "n8n-nodes-base.noOp",
+      "parameters": {},
+      "position": [1700, 500],
+      "notes": "Connect all node error outputs here. Add a Slack/email notification node to alert on failures."
+    }
+  ],
+  "connections": {
+    "Daily Cron": { "main": [[{ "node": "Agent 1 — Trend Scout", "type": "main", "index": 0 }]] },
+    "Agent 1 — Trend Scout": { "main": [[{ "node": "Agent 2 — Script & Strategy", "type": "main", "index": 0 }]] },
+    "Agent 2 — Script & Strategy": { "main": [[{ "node": "Agent 3 — Generate Visuals", "type": "main", "index": 0 }]] },
+    "Agent 3 — Generate Visuals": { "main": [[{ "node": "Agent 3 — Assemble Video", "type": "main", "index": 0 }]] },
+    "Agent 3 — Assemble Video": { "main": [[{ "node": "Agent 3 — Generate Thumbnail", "type": "main", "index": 0 }]] },
+    "Agent 3 — Generate Thumbnail": { "main": [[{ "node": "Agent 4 — Post & Schedule", "type": "main", "index": 0 }]] }
+  },
+  "_comment": "Replace /path/to/automated-content-channel with the actual absolute path on your machine. Each Execute Command node inherits the system environment — ensure .env is loaded or export vars in the command prefix."
+}

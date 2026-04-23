@@ -1,0 +1,7 @@
+anthropic>=0.25.0
+supabase>=2.4.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+torch>=2.2.0
+# VibeVoice — install from source:
+# git clone https://github.com/microsoft/VibeVoice && pip install -e ./VibeVoice

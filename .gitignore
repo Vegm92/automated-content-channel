@@ -1,0 +1,23 @@
+# Env files
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# Test outputs
+test_out.txt
+test_err.txt
+
+# OS
+.DS_Store
+Thumbs.db
