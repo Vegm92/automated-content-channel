@@ -1,0 +1,42 @@
+[
+  {
+    "topic": "sam altman",
+    "angle": "Explore why #sam altman is trending right now",
+    "target_emotion": "curiosity",
+    "skill_name": "11-social-hook",
+    "reference_videos": [],
+    "score": 2.002
+  },
+  {
+    "topic": "wnba draft 2026",
+    "angle": "Explore why #wnba draft 2026 is trending right now",
+    "target_emotion": "curiosity",
+    "skill_name": "11-social-hook",
+    "reference_videos": [],
+    "score": 2.002
+  },
+  {
+    "topic": "akshay bhatia",
+    "angle": "Explore why #akshay bhatia is trending right now",
+    "target_emotion": "curiosity",
+    "skill_name": "11-social-hook",
+    "reference_videos": [],
+    "score": 2.001
+  },
+  {
+    "topic": "back to back masters winners",
+    "angle": "Explore why #back to back masters winners is trending right now",
+    "target_emotion": "curiosity",
+    "skill_name": "11-social-hook",
+    "reference_videos": [],
+    "score": 2.001
+  },
+  {
+    "topic": "max verstappen",
+    "angle": "Explore why #max verstappen is trending right now",
+    "target_emotion": "curiosity",
+    "skill_name": "06-motion-design-ad",
+    "reference_videos": [],
+    "score": 2.001
+  }
+]
