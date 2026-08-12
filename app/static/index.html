@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muapi Studio</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+         background: #0d1117; color: #e6edf3; line-height: 1.6; padding: 24px; }
+  header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  h1 { font-size: 22px; }
+  #balance { color: #8b949e; font-size: 13px; margin-left: auto; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab { padding: 8px 18px; border-radius: 6px; background: #21262d; border: 1px solid #30363d;
+         color: #c9d1d9; cursor: pointer; font-size: 14px; }
+  .tab.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .panel { display: none; } .panel.active { display: block; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  textarea, select, input[type=text], input[type=number] {
+    width: 100%; background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
+    padding: 10px; border-radius: 6px; font-size: 14px; font-family: inherit; }
+  textarea { min-height: 84px; resize: vertical; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .row > div { flex: 1; min-width: 140px; }
+  .btn { padding: 10px 22px; border-radius: 6px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .btn-primary { background: #238636; color: #fff; }
+  .btn-primary:hover { background: #2ea043; }
+  .btn-primary:disabled { background: #30363d; color: #8b949e; cursor: not-allowed; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
+  .toggle { display: inline-flex; border: 1px solid #30363d; border-radius: 6px; overflow: hidden; }
+  .toggle button { padding: 8px 18px; background: #0d1117; color: #8b949e; border: none; cursor: pointer; font-size: 13px; }
+  .toggle button.on { background: #1f6feb; color: #fff; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-top: 16px; }
+  .slot { border: 1px dashed #30363d; border-radius: 8px; padding: 12px; text-align: center; min-height: 168px;
+          display: flex; flex-direction: column; gap: 8px; transition: border-color .15s; }
+  .slot.filled { border-style: solid; border-color: #238636; }
+  .slot.off { opacity: .38; border-color: #30363d; }
+  .slot .name { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #8b949e; }
+  .slot .reason { font-size: 11px; color: #f85149; line-height: 1.35; }
+  .slot img { width: 100%; height: 88px; object-fit: cover; border-radius: 4px; }
+  .slot .acts { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: auto; }
+  .resolved { margin-top: 16px; padding: 10px 14px; background: #0d1117; border: 1px solid #30363d;
+              border-radius: 6px; font-family: ui-monospace, monospace; font-size: 13px; color: #58a6ff; }
+  .status { margin-top: 14px; font-size: 13px; color: #8b949e; min-height: 20px; }
+  .status.err { color: #f85149; white-space: pre-wrap; }
+  .result img, .result video { max-width: 100%; border-radius: 8px; margin-top: 14px; }
+  .wall { column-count: 4; column-gap: 14px; }
+  @media (max-width: 1100px) { .wall { column-count: 3; } }
+  @media (max-width: 800px) { .wall { column-count: 2; } }
+  @media (max-width: 520px) { .wall { column-count: 1; } }
+  .tile { break-inside: avoid; margin-bottom: 14px; border-radius: 8px; overflow: hidden;
+          background: #161b22; border: 1px solid #30363d; cursor: pointer; }
+  .tile img, .tile video { width: 100%; display: block; }
+  .tile .cap { padding: 8px 10px; font-size: 12px; color: #8b949e; white-space: nowrap;
+               overflow: hidden; text-overflow: ellipsis; }
+  .lightbox { position: fixed; inset: 0; background: rgba(1,4,9,.88); display: none;
+              align-items: center; justify-content: center; padding: 32px; z-index: 50; }
+  .lightbox.on { display: flex; }
+  .lightbox .inner { max-width: 900px; width: 100%; max-height: 100%; overflow-y: auto;
+                     background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 18px; }
+  .lightbox img, .lightbox video { max-width: 100%; border-radius: 6px; }
+  .meta { font-family: ui-monospace, monospace; font-size: 12px; color: #8b949e;
+          white-space: pre-wrap; margin-top: 12px; }
+  .chars { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: 12px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Muapi Studio</h1>
+  <span id="balance"></span>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-panel="image">Image</button>
+  <button class="tab" data-panel="video">Video</button>
+  <button class="tab" data-panel="gallery">Gallery</button>
+</div>
+
+<section class="panel active" id="panel-image">
+  <div class="card">
+    <label>Prompt</label>
+    <textarea id="img-prompt" placeholder="subject + action + lighting + camera style + mood"></textarea>
+    <div class="row">
+      <div><label>Model</label><select id="img-model"></select></div>
+      <div id="img-params" style="flex:3;display:flex;gap:14px;flex-wrap:wrap"></div>
+    </div>
+    <div class="row"><div style="flex:0"><button class="btn btn-primary" id="img-go">Generate</button></div></div>
+    <div class="status" id="img-status"></div>
+    <div class="result" id="img-result"></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-video">
+  <div class="card">
+    <div class="toggle" id="family"></div>
+    <div style="margin-top:16px"><label>Prompt</label>
+      <textarea id="vid-prompt" placeholder="describe the motion, the mood, what happens"></textarea></div>
+    <div class="slots" id="slots"></div>
+    <div class="resolved" id="resolved">—</div>
+    <div class="row" id="vid-params"></div>
+    <div class="row"><div style="flex:0"><button class="btn btn-primary" id="vid-go">Generate</button></div></div>
+    <div class="status" id="vid-status"></div>
+    <div class="result" id="vid-result"></div>
+  </div>
+
+  <div class="card">
+    <label>Character library</label>
+    <div class="chars">
+      <div style="flex:1;min-width:150px"><label>Name</label><input type="text" id="ch-name" placeholder="rabbit lamp"></div>
+      <div style="flex:2;min-width:200px"><label>Description</label><input type="text" id="ch-desc" placeholder="a ceramic rabbit lamp with colour-shifting LEDs"></div>
+      <div style="flex:1;min-width:150px"><label>Images</label><input type="file" id="ch-files" multiple accept="image/*"></div>
+      <button class="btn btn-sm" id="ch-go">Register</button>
+    </div>
+    <div class="status" id="ch-status"></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-gallery">
+  <div class="wall" id="wall"></div>
+</section>
+
+<div class="lightbox" id="lightbox"><div class="inner" id="lightbox-inner"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let MODELS = null, FAMILY = 'gemini', RESOLVED = null;
+const SLOT_VALUES = { start: null, character: null, style: null, final: null };
+let CHARACTERS = [];
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  $('#panel-' + t.dataset.panel).classList.add('active');
+  if (t.dataset.panel === 'gallery') loadGallery();
+});
+
+function control(key, spec, value) {
+  if (spec.type === 'bool')
+    return `<label>${key.replace(/_/g,' ')}</label>
+            <select data-p="${key}"><option value="true"${value!==false?' selected':''}>yes</option>
+            <option value="false"${value===false?' selected':''}>no</option></select>`;
+  if (spec.type === 'number')
+    return `<label>${key.replace(/_/g,' ')} (${spec.min}–${spec.max})</label>
+            <input type="number" data-p="${key}" min="${spec.min}" max="${spec.max}" value="${value ?? spec.default}">`;
+  const opts = spec.choices.map(c => `<option${c==(value ?? spec.default)?' selected':''}>${c}</option>`).join('');
+  return `<label>${key.replace(/_/g,' ')}</label><select data-p="${key}">${opts}</select>`;
+}
+
+function readParams(root) {
+  const out = {};
+  root.querySelectorAll('[data-p]').forEach(el => {
+    let v = el.value;
+    if (v === 'true') v = true; else if (v === 'false') v = false;
+    out[el.dataset.p] = v;
+  });
+  return out;
+}
+
+async function poll(jobId, onDone, statusEl) {
+  const tick = async () => {
+    const job = await (await fetch('/api/jobs/' + jobId)).json();
+    if (job.status === 'running') { setTimeout(tick, 1500); return; }
+    if (job.status === 'error') { statusEl.className = 'status err'; statusEl.textContent = job.error; return; }
+    statusEl.className = 'status'; statusEl.textContent = '';
+    onDone(job.result);
+  };
+  tick();
+}
+
+function renderImageModels() {
+  const sel = $('#img-model');
+  sel.innerHTML = Object.entries(MODELS.image)
+    .map(([k, m]) => `<option value="${k}">${m.label}${m.note ? ' — ' + m.note : ''}</option>`).join('');
+  sel.onchange = () => {
+    const spec = MODELS.image[sel.value];
+    $('#img-params').innerHTML = Object.entries(spec.params)
+      .map(([k, s]) => `<div style="flex:1;min-width:130px">${control(k, s)}</div>`).join('');
+  };
+  sel.onchange();
+}
+
+$('#img-go').onclick = async () => {
+  const prompt = $('#img-prompt').value.trim();
+  if (!prompt) return;
+  $('#img-status').className = 'status';
+  $('#img-status').textContent = 'generating…';
+  $('#img-result').innerHTML = '';
+  const res = await fetch('/api/generate/image', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ prompt, model: $('#img-model').value, params: readParams($('#img-params')) })
+  });
+  const body = await res.json();
+  if (!res.ok) { $('#img-status').className = 'status err'; $('#img-status').textContent = body.detail; return; }
+  poll(body.job_id, r => {
+    $('#img-result').innerHTML = `<img src="/generations/${r.file}"><div class="meta">$${r.cost} · ${r.endpoint}</div>`;
+    refreshBalance();
+  }, $('#img-status'));
+};
+
+function renderFamilies() {
+  $('#family').innerHTML = Object.entries(MODELS.families)
+    .map(([k, l]) => `<button data-f="${k}" class="${k === FAMILY ? 'on' : ''}">${l}</button>`).join('');
+  $('#family').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const next = b.dataset.f;
+    if (next === FAMILY) return;
+    const filled = Object.keys(SLOT_VALUES).filter(s => SLOT_VALUES[s]);
+    fetch(`/api/video/resolve?family=${next}&filled=${filled.join(',')}`).then(r => r.json()).then(info => {
+      const lost = filled.filter(s => !info.slots.includes(s));
+      if (lost.length) {
+        const names = lost.map(s => MODELS.slot_labels[s]).join(', ');
+        if (!confirm(`${MODELS.families[next]} cannot use: ${names}.\n\nSwitch and clear ${lost.length > 1 ? 'them' : 'it'}?`)) return;
+        lost.forEach(s => SLOT_VALUES[s] = null);
+      }
+      FAMILY = next;
+      renderFamilies();
+      refreshVideo();
+    });
+  });
+}
+
+async function refreshVideo() {
+  const filled = Object.keys(SLOT_VALUES).filter(s => SLOT_VALUES[s]);
+  RESOLVED = await (await fetch(`/api/video/resolve?family=${FAMILY}&filled=${filled.join(',')}`)).json();
+
+  $('#slots').innerHTML = MODELS.slots.map(slot => {
+    const av = RESOLVED.availability[slot];
+    const val = SLOT_VALUES[slot];
+    const cls = val ? 'filled' : (av.enabled ? '' : 'off');
+    let inner;
+    if (!av.enabled) inner = `<div class="reason">${av.reason}</div>`;
+    else if (slot === 'character') {
+      const opts = CHARACTERS.map(c => `<option value="${c.character_id}"${val === c.character_id ? ' selected' : ''}>${c.name}</option>`).join('');
+      inner = CHARACTERS.length
+        ? `<select data-char><option value="">— none —</option>${opts}</select>`
+        : `<div class="reason" style="color:#8b949e">register one below</div>`;
+    }
+    else if (val) inner = `<img src="/generations/${val}">`;
+    else inner = `<div class="reason" style="color:#8b949e">drop or pick an image</div>`;
+
+    const acts = (av.enabled && slot !== 'character')
+      ? `<div class="acts"><button class="btn btn-sm" data-up="${slot}">Upload</button>
+         ${val ? `<button class="btn btn-sm" data-clear="${slot}">Clear</button>` : ''}</div>` : '';
+    return `<div class="slot ${cls}"><div class="name">${MODELS.slot_labels[slot]}</div>${inner}${acts}</div>`;
+  }).join('');
+
+  $('#slots').querySelectorAll('[data-up]').forEach(b => b.onclick = () => pickFile(b.dataset.up));
+  $('#slots').querySelectorAll('[data-clear]').forEach(b => b.onclick = () => {
+    SLOT_VALUES[b.dataset.clear] = null; refreshVideo();
+  });
+  const chSel = $('#slots').querySelector('[data-char]');
+  if (chSel) chSel.onchange = () => { SLOT_VALUES.character = chSel.value || null; refreshVideo(); };
+
+  $('#resolved').textContent = `→ ${RESOLVED.slug}`;
+  $('#vid-params').innerHTML = Object.entries(RESOLVED.params)
+    .map(([k, s]) => `<div>${control(k, s)}</div>`).join('');
+}
+
+function pickFile(slot) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = async () => {
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+    const ref = await (await fetch('/api/refs', { method: 'POST', body: fd })).json();
+    SLOT_VALUES[slot] = ref.path;
+    refreshVideo();
+  };
+  input.click();
+}
+
+$('#vid-go').onclick = async () => {
+  const prompt = $('#vid-prompt').value.trim();
+  if (!prompt) return;
+  $('#vid-status').className = 'status';
+  $('#vid-status').textContent = 'generating… video takes a few minutes';
+  $('#vid-result').innerHTML = '';
+  const refs = {};
+  Object.keys(SLOT_VALUES).forEach(s => { if (SLOT_VALUES[s]) refs[s] = SLOT_VALUES[s]; });
+  const res = await fetch('/api/generate/video', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ prompt, family: FAMILY, refs, params: readParams($('#vid-params')) })
+  });
+  const body = await res.json();
+  if (!res.ok) { $('#vid-status').className = 'status err'; $('#vid-status').textContent = body.detail; return; }
+  poll(body.job_id, r => {
+    $('#vid-result').innerHTML = `<video src="/generations/${r.file}" controls autoplay muted loop></video>
+                                  <div class="meta">$${r.cost} · ${r.endpoint}</div>`;
+    refreshBalance();
+  }, $('#vid-status'));
+};
+
+$('#ch-go').onclick = async () => {
+  const name = $('#ch-name').value.trim(), desc = $('#ch-desc').value.trim();
+  const files = $('#ch-files').files;
+  if (!name || !desc || !files.length) { $('#ch-status').textContent = 'name, description and images required'; return; }
+  $('#ch-status').className = 'status';
+  $('#ch-status').textContent = 'registering…';
+  const paths = [];
+  for (const f of files) {
+    const fd = new FormData(); fd.append('file', f);
+    paths.push((await (await fetch('/api/refs', { method: 'POST', body: fd })).json()).path);
+  }
+  const res = await fetch('/api/characters', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ name, description: desc, images: paths })
+  });
+  const body = await res.json();
+  if (!res.ok) { $('#ch-status').className = 'status err'; $('#ch-status').textContent = body.detail; return; }
+  poll(body.job_id, async () => {
+    $('#ch-status').textContent = 'registered.';
+    await loadCharacters(); refreshVideo(); refreshBalance();
+  }, $('#ch-status'));
+};
+
+async function loadCharacters() {
+  CHARACTERS = await (await fetch('/api/characters')).json();
+}
+
+async function loadGallery() {
+  const items = await (await fetch('/api/generations')).json();
+  $('#wall').innerHTML = items.map(g => `
+    <div class="tile" data-id="${g.id}">
+      ${g.kind === 'video'
+        ? `<video src="/generations/${g.file}" muted loop preload="metadata"></video>`
+        : `<img src="/generations/${g.file}" loading="lazy">`}
+      <div class="cap">${g.prompt || ''}</div>
+    </div>`).join('') || '<p style="color:#8b949e">nothing generated yet.</p>';
+
+  $('#wall').querySelectorAll('.tile').forEach(t => {
+    const v = t.querySelector('video');
+    if (v) { t.onmouseenter = () => v.play().catch(()=>{}); t.onmouseleave = () => { v.pause(); v.currentTime = 0; }; }
+    t.onclick = () => openLightbox(items.find(i => i.id === t.dataset.id));
+  });
+}
+
+function openLightbox(g) {
+  const canUpscale = (g.endpoint || '').startsWith('veo3.1-') && g.request_id && g.kind === 'video';
+  const { raw, ...meta } = g;
+  $('#lightbox-inner').innerHTML = `
+    ${g.kind === 'video'
+      ? `<video src="/generations/${g.file}" controls autoplay loop></video>`
+      : `<img src="/generations/${g.file}">`}
+    ${canUpscale ? `<div style="margin-top:12px"><button class="btn btn-sm" id="up-go">Make 4k</button>
+                    <span class="status" id="up-status" style="margin-left:10px"></span></div>` : ''}
+    <div class="meta">${JSON.stringify(meta, null, 2)}</div>`;
+  $('#lightbox').classList.add('on');
+  const btn = $('#up-go');
+  if (btn) btn.onclick = async () => {
+    $('#up-status').textContent = 'upscaling…';
+    const res = await fetch('/api/upscale/' + encodeURIComponent(g.id), { method: 'POST' });
+    const body = await res.json();
+    if (!res.ok) { $('#up-status').className = 'status err'; $('#up-status').textContent = body.detail; return; }
+    poll(body.job_id, () => { $('#lightbox').classList.remove('on'); loadGallery(); refreshBalance(); }, $('#up-status'));
+  };
+}
+
+$('#lightbox').onclick = e => { if (e.target.id === 'lightbox') $('#lightbox').classList.remove('on'); };
+
+async function refreshBalance() {
+  try {
+    const b = await (await fetch('/api/balance')).json();
+    $('#balance').textContent = 'balance $' + b.balance.toFixed(2);
+  } catch (e) { $('#balance').textContent = ''; }
+}
+
+(async () => {
+  MODELS = await (await fetch('/api/models')).json();
+  await loadCharacters();
+  renderImageModels();
+  renderFamilies();
+  await refreshVideo();
+  refreshBalance();
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,5 @@
 # Env files
 .env
-.env.*
 *.pem
 *.key
 
@@ -14,10 +13,19 @@ __pycache__/
 .vscode/
 .idea/
 
-# Test outputs
-test_out.txt
-test_err.txt
+# Generated media
+generations/
+
+# Tooling artifacts
+.playwright-mcp/
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Dev-eyes-only — not for repo consumers
+CLAUDE.md
+CONTEXT.md
+REFERENCES.md
+PRD.md
+.claude/

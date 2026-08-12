@@ -1,39 +1,60 @@
-# Automated Content Channel
+# Muapi Studio
 
-A fully automated short-form video creation pipeline designed to produce cinematic content for social media platforms using multi-agent swarms.
+A minimal local site for generating images and videos through the [Muapi](https://muapi.ai) API.
 
-## Overview
+- **Image** — Gemini (Nano Banana 2 Lite / 2 / Pro) and GPT (Image 1.5 / Image 2) models.
+- **Video** — reference-driven generation with four slots: start frame, character, style, final frame. Pick a model family (Gemini/Veo or Seedance); the form routes to the right endpoint based on which slots you fill, and only ever offers combinations that endpoint actually supports.
+- **Gallery** — every output saves flat into `generations/` with a JSON sidecar recording prompt, model, parameters, request id and cost.
 
-This project was built to automate the end-to-end process of content creation. It leverages AI agents to handle scriptwriting, research, visual planning, and coordination, resulting in a system that can produce high-quality vertical videos with minimal human intervention.
+## Setup
 
-## Objective
+```bash
+pip install -r requirements.txt
+```
 
-The primary objective was to demonstrate the power of **Multi-Agent Systems** in creative workflows. By breaking down the complex process of video production into specialized agent tasks, we achieved a level of consistency and speed that would be impossible for a single human or a linear automation script.
+Put your key in `.env`:
 
-## Why we built it
+```
+MUAPI_API_KEY=your_key_here
+```
 
-- **Efficiency**: To reduce the time from "trending topic" to "shippable video" from hours to minutes.
-- **Scalability**: To enable the management of multiple content channels simultaneously.
-- **AI native**: To push the boundaries of what's possible with current LLMs (Claude) and automation tools (n8n).
+## Run
 
-## Technology Stack
+```bash
+python -m uvicorn app.main:app --port 8000
+```
 
-- **n8n**: Orchestration engine for the multi-agent workflow.
-- **Python**: Core logic for media processing and agent implementations.
-- **Claude API (Anthropic)**: The intelligence behind the agents (Scriptwriting, Persona, Visual prompts).
-- **Muapi.ai**: Integration for specialized media generation/processing.
+Open <http://localhost:8000>.
 
-## Project Structure
+## How video routing works
 
-- `/agents`: Specialized Python scripts for different agent roles.
-- `/n8n`: Workflow exports for the orchestration layer.
-- `/lib`: Shared utilities for API integrations and file management.
-- `run_pipeline.py`: Main entry point to trigger the automated flow.
+The model is chosen by which reference slots are filled, within the family you selected:
 
-## Getting Started
+| Slots filled | Gemini / Veo | Seedance |
+|---|---|---|
+| none | `veo3.1-text-to-video` | `seedance-2.5-text-to-video` |
+| start | `veo3.1-image-to-video` | `seedance-2.5-image-to-video` |
+| start + final | `veo3.1-image-to-video` | `seedance-2.5-first-last-frame` |
+| character | `gemini-omni-text-to-video` | `seedance-2.5-omni-reference` |
+| character + start | `gemini-omni-image-to-video` | `seedance-2.5-omni-reference` |
+| style | `veo3.1-reference-to-video` | `seedance-2.5-omni-reference` |
 
-1.  Clone the repository.
-2.  Install dependencies: `pip install -r requirements.txt`.
-3.  Configure your `.env` file with Claude and Muapi.ai keys.
-4.  Import the n8n workflows from the `/n8n` directory.
-5.  Run the pipeline: `python run_pipeline.py`.
+A slot is offered only when the resulting endpoint supports it in that role. Filling Character on the Gemini family disables Final frame, because `gemini-omni-image-to-video` has no last-frame parameter — so the invalid combination can't be built in the first place. The aspect ratio, resolution and duration controls likewise re-render from the resolved model's own options.
+
+Characters are registered once via `gemini-omni-character` and stored in `generations/characters.json` for reuse.
+
+Veo 3.1 clips can be upscaled to 4k from the gallery lightbox via `veo3.1-4k-video`.
+
+## Layout
+
+```
+app/
+  main.py        FastAPI routes, background jobs
+  muapi.py       submit / poll / upload / download
+  registry.py    model recipes, routing, slot gating
+  characters.py  character registration
+  store.py       output files + JSON sidecars
+  static/index.html
+generations/     outputs, flat, with .json sidecars
+  refs/          uploaded reference images
+```
